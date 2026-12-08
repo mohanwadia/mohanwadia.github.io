@@ -116,6 +116,7 @@
   dialog::backdrop { background: rgba(0,0,0,0.45); }
   dialog h2 { font: 600 1.35rem/1.25 var(--serif); margin: 0 0 6px; }
   dialog .when, dialog .where { color: var(--muted); margin: 0 0 4px; }
+  dialog .where a { color: inherit; text-underline-offset: 2px; }
   dialog .desc { white-space: pre-wrap; margin: 16px 0; }
   dialog .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
@@ -134,7 +135,6 @@
   <div class="subscribe">
     <a class="btn primary" id="link-google" href="#">Add to Google Calendar</a>
     <a class="btn" id="link-webcal" href="#">Add to Apple / Outlook</a>
-    <button class="btn" id="copy-link" type="button">Copy feed link</button>
   </div>
 
   <div id="calendar"></div>
@@ -147,7 +147,8 @@
   <p class="where" id="d-where"></p>
   <p class="desc" id="d-desc"></p>
   <div class="actions">
-    <a class="btn primary" id="d-link" href="#" target="_blank" rel="noopener">Open event link</a>
+    <button class="btn primary" id="d-add-calendar" type="button">Add to Calendar</button>
+    <a class="btn" id="d-link" href="#" target="_blank" rel="noopener">Open event link</a>
     <button class="btn" id="d-close" type="button">Close</button>
   </div>
 </dialog>
@@ -166,20 +167,58 @@
   document.getElementById('link-google').href =
     'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcalUrl);
 
-  const copyBtn = document.getElementById('copy-link');
-  copyBtn.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(httpsUrl);
-      copyBtn.textContent = 'Copied';
-    } catch (e) {
-      window.prompt('Copy this link:', httpsUrl);
-    }
-    setTimeout(() => (copyBtn.textContent = 'Copy feed link'), 2000);
-  });
-
   const status  = document.getElementById('status');
   const dialog  = document.getElementById('details');
+  const addCalendarButton = document.getElementById('d-add-calendar');
   const isNarrow = () => window.matchMedia('(max-width: 600px)').matches;
+  let selectedEvent = null;
+
+  const escapeIcsText = value => String(value || '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+  const formatIcsDate = date =>
+    date.getFullYear().toString().padStart(4, '0') +
+    String(date.getMonth() + 1).padStart(2, '0') +
+    String(date.getDate()).padStart(2, '0');
+  const formatIcsDateTime = date => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+
+  function downloadEventIcs(event) {
+    const start = event.start;
+    const end = event.end || new Date(start.getTime() + (event.allDay ? 24 * 60 * 60 * 1000 : 60 * 60 * 1000));
+    const dateLines = event.allDay
+      ? `DTSTART;VALUE=DATE:${formatIcsDate(start)}\r\nDTEND;VALUE=DATE:${formatIcsDate(end)}`
+      : `DTSTART:${formatIcsDateTime(start)}\r\nDTEND:${formatIcsDateTime(end)}`;
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Mohan Wadia//Events//EN',
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      `UID:${crypto.randomUUID()}@${location.hostname}`,
+      `DTSTAMP:${formatIcsDateTime(new Date())}`,
+      dateLines,
+      `SUMMARY:${escapeIcsText(event.title)}`
+    ];
+    if (event.extendedProps.location) lines.push(`LOCATION:${escapeIcsText(event.extendedProps.location)}`);
+    if (event.extendedProps.description) lines.push(`DESCRIPTION:${escapeIcsText(event.extendedProps.description)}`);
+    if (event.url) lines.push(`URL:${event.url.replace(/[\r\n]/g, '')}`);
+    lines.push('END:VEVENT', 'END:VCALENDAR');
+
+    const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = `${(event.title || 'event').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-|-$/g, '') || 'event'}.ics`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(downloadUrl);
+  }
+  addCalendarButton.addEventListener('click', () => {
+    if (selectedEvent) downloadEventIcs(selectedEvent);
+  });
 
   const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
     plugins: [],  // global bundles register themselves
@@ -208,11 +247,21 @@
     eventClick: info => {
       info.jsEvent.preventDefault();
       const e = info.event;
+      selectedEvent = e;
       document.getElementById('d-title').textContent = e.title;
       document.getElementById('d-when').textContent = e.allDay
         ? e.start.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
         : e.start.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
-      document.getElementById('d-where').textContent = e.extendedProps.location || '';
+      const where = document.getElementById('d-where');
+      where.replaceChildren();
+      if (e.extendedProps.location) {
+        const locationLink = document.createElement('a');
+        locationLink.textContent = e.extendedProps.location;
+        locationLink.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(e.extendedProps.location);
+        locationLink.target = '_blank';
+        locationLink.rel = 'noopener';
+        where.appendChild(locationLink);
+      }
       document.getElementById('d-desc').textContent = e.extendedProps.description || '';
       const link = document.getElementById('d-link');
       if (e.url) { link.href = e.url; link.hidden = false; } else { link.hidden = true; }
