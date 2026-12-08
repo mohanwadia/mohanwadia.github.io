@@ -2,8 +2,19 @@ BEGIN:VCALENDAR
 VERSION:2.0
 PRODID:-//mohanwadia.com//Events//EN
 CALSCALE:GREGORIAN
-X-WR-CALNAME:mohanwadia.com/events.ics
+X-WR-CALNAME:mohanwadia.com
 X-WR-TIMEZONE:Australia/Melbourne
 REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
+BEGIN:VEVENT
+UID:1@mohanwadia.com
+DTSTAMP:20261208T222703Z
+DTSTART:20261215T073000Z
+DTEND:20261215T090000Z
+SUMMARY:Test Event
+DESCRIPTION:Casual evening meetup. All welcome.\n\nhttps://example.com/me
+ etup
+LOCATION:Federation Square\, Melbourne
+URL:https://example.com/meetup
+END:VEVENT
 END:VCALENDAR
