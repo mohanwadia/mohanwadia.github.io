@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events | Mohan Wadia</title>
+<meta name="description" content="Upcoming events, collated in one place. Subscribe to get them in your own calendar.">
+
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --ink: #1b2430;
+    --muted: #5b6675;
+    --line: #dde2e9;
+    --accent: #0f766e;
+    --accent-ink: #ffffff;
+    --today: #e6f4f1;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12171d;
+      --surface: #1a2129;
+      --ink: #e8ecf1;
+      --muted: #9aa5b3;
+      --line: #2c3541;
+      --accent: #2dd4bf;
+      --accent-ink: #0b1512;
+      --today: #16302d;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.55 var(--sans);
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 56px 20px 80px; }
+
+  h1 {
+    font: 600 clamp(2rem, 5vw, 2.75rem)/1.1 var(--serif);
+    margin: 0 0 12px;
+    letter-spacing: -0.01em;
+  }
+  .lede { color: var(--muted); max-width: 52ch; margin: 0 0 28px; }
+
+  .subscribe { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 36px; }
+  .btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font: 500 0.95rem var(--sans);
+    padding: 9px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn:focus-visible, .fc button:focus-visible, a:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  #calendar {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .status { color: var(--muted); font-size: 0.9rem; margin-top: 14px; min-height: 1.4em; }
+  .status.error { color: #b42318; }
+
+  /* FullCalendar theming */
+  .fc {
+    --fc-border-color: var(--line);
+    --fc-page-bg-color: var(--surface);
+    --fc-neutral-bg-color: var(--bg);
+    --fc-list-event-hover-bg-color: var(--today);
+    --fc-today-bg-color: var(--today);
+    --fc-event-bg-color: var(--accent);
+    --fc-event-border-color: var(--accent);
+    --fc-event-text-color: var(--accent-ink);
+    --fc-button-bg-color: var(--surface);
+    --fc-button-border-color: var(--line);
+    --fc-button-text-color: var(--ink);
+    --fc-button-hover-bg-color: var(--bg);
+    --fc-button-hover-border-color: var(--accent);
+    --fc-button-active-bg-color: var(--accent);
+    --fc-button-active-border-color: var(--accent);
+    font-family: var(--sans);
+  }
+  .fc .fc-toolbar-title { font: 600 1.35rem var(--serif); }
+  .fc .fc-button-primary:not(:disabled):active,
+  .fc .fc-button-primary:not(:disabled).fc-button-active { color: var(--accent-ink); }
+  .fc .fc-button-primary:disabled { opacity: 0.45; }
+  .fc a { color: inherit; text-decoration: none; }
+  .fc .fc-list-event { cursor: pointer; }
+  .fc .fc-list-day-cushion { background: var(--bg); }
+  .fc .fc-list-empty { background: var(--surface); color: var(--muted); }
+
+  dialog {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--ink);
+    max-width: 480px;
+    width: calc(100% - 40px);
+    padding: 24px;
+  }
+  dialog::backdrop { background: rgba(0,0,0,0.45); }
+  dialog h2 { font: 600 1.35rem/1.25 var(--serif); margin: 0 0 6px; }
+  dialog .when, dialog .where { color: var(--muted); margin: 0 0 4px; }
+  dialog .desc { white-space: pre-wrap; margin: 16px 0; }
+  dialog .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  @media (max-width: 600px) {
+    main { padding-top: 36px; }
+    #calendar { padding: 10px; }
+    .fc .fc-toolbar { flex-direction: column; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Events</h1>
+  <p class="lede">Upcoming events, collated in one place. Subscribe and they appear in your own calendar and stay up to date.</p>
+
+  <div class="subscribe">
+    <a class="btn primary" id="link-google" href="#">Add to Google Calendar</a>
+    <a class="btn" id="link-webcal" href="#">Add to Apple / Outlook</a>
+    <button class="btn" id="copy-link" type="button">Copy feed link</button>
+  </div>
+
+  <div id="calendar"></div>
+  <p class="status" id="status" role="status"></p>
+</main>
+
+<dialog id="details" aria-labelledby="d-title">
+  <h2 id="d-title"></h2>
+  <p class="when" id="d-when"></p>
+  <p class="where" id="d-where"></p>
+  <p class="desc" id="d-desc"></p>
+  <div class="actions">
+    <a class="btn primary" id="d-link" href="#" target="_blank" rel="noopener">Open event link</a>
+    <button class="btn" id="d-close" type="button">Close</button>
+  </div>
+</dialog>
+
+<!-- FullCalendar + iCalendar plugin (needs ical.js). Versions are pinned. -->
+<script src="https://cdn.jsdelivr.net/npm/ical.js@1.5.0/build/ical.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/icalendar@6.1.15/index.global.min.js"></script>
+
+<script>
+  const FEED_PATH = '/events.ics';
+
+  const httpsUrl  = location.origin + FEED_PATH;
+  const webcalUrl = httpsUrl.replace(/^https?:/, 'webcal:');
+  document.getElementById('link-webcal').href = webcalUrl;
+  document.getElementById('link-google').href =
+    'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(webcalUrl);
+
+  const copyBtn = document.getElementById('copy-link');
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(httpsUrl);
+      copyBtn.textContent = 'Copied';
+    } catch (e) {
+      window.prompt('Copy this link:', httpsUrl);
+    }
+    setTimeout(() => (copyBtn.textContent = 'Copy feed link'), 2000);
+  });
+
+  const status  = document.getElementById('status');
+  const dialog  = document.getElementById('details');
+  const isNarrow = () => window.matchMedia('(max-width: 600px)').matches;
+
+  const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+    plugins: [],  // global bundles register themselves
+    initialView: 'listMonth',
+    height: 'auto',
+    firstDay: 1,
+    nextDayThreshold: '00:00:00',
+    headerToolbar: {
+      left: 'prev,next today',
+      center: 'title',
+      right: 'listMonth,dayGridMonth'
+    },
+    buttonText: { today: 'Today', listMonth: 'List', dayGridMonth: 'Month' },
+    noEventsText: 'No events this month.',
+    eventTimeFormat: { hour: 'numeric', minute: '2-digit', meridiem: 'short' },
+    events: {
+      url: FEED_PATH,
+      format: 'ics',
+      failure: () => {
+        status.textContent = 'Could not load events. Please refresh the page or try again later.';
+        status.classList.add('error');
+      }
+    },
+    loading: busy => { if (busy) status.textContent = 'Loading events…'; else if (!status.classList.contains('error')) status.textContent = ''; },
+    windowResize: () => { if (isNarrow() && calendar.view.type === 'dayGridMonth') calendar.changeView('listMonth'); },
+    eventClick: info => {
+      info.jsEvent.preventDefault();
+      const e = info.event;
+      document.getElementById('d-title').textContent = e.title;
+      document.getElementById('d-when').textContent = e.allDay
+        ? e.start.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+        : e.start.toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+      document.getElementById('d-where').textContent = e.extendedProps.location || '';
+      document.getElementById('d-desc').textContent = e.extendedProps.description || '';
+      const link = document.getElementById('d-link');
+      if (e.url) { link.href = e.url; link.hidden = false; } else { link.hidden = true; }
+      dialog.showModal();
+    }
+  });
+
+  if (isNarrow()) calendar.setOption('headerToolbar', { left: 'prev,next', center: 'title', right: 'today' });
+  calendar.render();
+
+  document.getElementById('d-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', ev => { if (ev.target === dialog) dialog.close(); });
+</script>
+</body>
+</html>
