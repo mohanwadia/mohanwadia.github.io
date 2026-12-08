@@ -8,13 +8,14 @@ REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
 UID:1@mohanwadia.com
-DTSTAMP:20261208T224650Z
-DTSTART:20261225T063000Z
-DTEND:20261225T083000Z
-SUMMARY:Test Event
-DESCRIPTION:[TPA] Event Description Placeholder\n\nhttps://example.com/me
- etup
-LOCATION:Online
-URL:https://example.com/meetup
+DTSTAMP:20261208T225947Z
+DTSTART:20261209T060000Z
+DTEND:20261209T110000Z
+SUMMARY:[TPA] VIC & TAS End of Year Event
+DESCRIPTION:Event Description Placeholder\n\nhttps://tpa.wavecrm.com.au/e
+ vent/01M5BVE40YQX4RZQR9CXRQ6M8Z
+LOCATION:Fitzroy Victoria Bowling & Sports Club\, 578 Brunswick St\, Fitz
+ roy North VIC 3068
+URL:https://tpa.wavecrm.com.au/event/01M5BVE40YQX4RZQR9CXRQ6M8Z
 END:VEVENT
 END:VCALENDAR
