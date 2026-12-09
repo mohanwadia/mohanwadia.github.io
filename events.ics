@@ -8,7 +8,7 @@ REFRESH-INTERVAL;VALUE=DURATION:PT6H
 X-PUBLISHED-TTL:PT6H
 BEGIN:VEVENT
 UID:1@mohanwadia.com
-DTSTAMP:20261209T025105Z
+DTSTAMP:20261209T025347Z
 DTSTART:20261209T060000Z
 DTEND:20261209T110000Z
 SUMMARY:[TPA] VIC & TAS End of Year Event
@@ -20,8 +20,8 @@ DESCRIPTION:The VIC/TAS Branch is pleased to invite all members and indus
   no experience necessary\, so come along whether you’re a seasoned rolle
  r or have never held a bowl.\n\nWe’ll have a private area with a marquee
  \, so the event will go ahead rain or shine.  \n\nRegistrations close Mo
- nday 7 December 2026.\n\nhttps://tpa.wavecrm.com.au/event/01M5BVE40YQX4R
- ZQR9CXRQ6M8Z
+ nday 7 December 2026. \n--\nImported via mohanwadia.com/events\n\nhttps:
+ //tpa.wavecrm.com.au/event/01M5BVE40YQX4RZQR9CXRQ6M8Z
 LOCATION:Fitzroy Victoria Bowling & Sports Club\, 578 Brunswick St\, Fitz
  roy North VIC 3068
 URL:https://tpa.wavecrm.com.au/event/01M5BVE40YQX4RZQR9CXRQ6M8Z
